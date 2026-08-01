@@ -1,0 +1,124 @@
+import processing.serial.*;
+
+Serial myPort;
+
+int value10 = 0;
+int value8 = 0;
+float voltage = 0;
+
+int[] graphData;
+int graphWidth = 800;
+
+void setup() {
+  size(1000, 700);
+
+  println(Serial.list());
+
+  // Change if needed
+  myPort = new Serial(this, Serial.list()[1], 9600);
+  myPort.bufferUntil('\n');
+
+  graphData = new int[graphWidth];
+
+  textAlign(CENTER, CENTER);
+}
+
+void draw() {
+
+  background(20);
+
+  voltage = value10 * 5.0 / 1023.0;
+
+  fill(255);
+
+  textSize(30);
+  text("Arduino Nano ADC Visualizer", width/2, 30);
+
+  textSize(22);
+  text("Voltage : " + nf(voltage, 1, 2) + " V", width/2, 80);
+
+  text("10-bit ADC : " + value10 + " / 1023", width/2, 120);
+
+  text("8-bit Value : " + value8 + " / 255", width/2, 160);
+
+  text("Binary : " + binary(value8, 8), width/2, 200);
+
+  // --------------------
+  // Binary LEDs
+  // --------------------
+
+  text("8-Bit Binary LEDs", width/2, 250);
+
+  int y = 300;
+
+  for (int i = 0; i < 8; i++) {
+
+    int bitValue = (value8 >> (7 - i)) & 1;
+
+    if (bitValue == 1)
+      fill(0, 255, 0);
+    else
+      fill(60);
+
+    ellipse(150 + i * 100, y, 50, 50);
+
+    fill(255);
+    textSize(16);
+    text(pow(2, 7 - i), 150 + i * 100, y + 45);
+  }
+
+  // --------------------
+  // Scrolling Graph
+  // --------------------
+
+  for (int i = 0; i < graphWidth - 1; i++) {
+    graphData[i] = graphData[i + 1];
+  }
+
+  graphData[graphWidth - 1] = value10;
+
+  stroke(0, 255, 0);
+  noFill();
+
+  beginShape();
+
+  for (int i = 0; i < graphWidth; i++) {
+
+    float gx = 100 + i;
+
+    float gy = map(graphData[i],
+                   0, 1023,
+                   650, 420);
+
+    vertex(gx, gy);
+  }
+
+  endShape();
+
+  stroke(255);
+
+  rect(100, 420, graphWidth, 230);
+
+  fill(255);
+
+  textSize(20);
+  text("Live ADC Graph (0 - 1023)",
+       width/2,
+       390);
+}
+
+void serialEvent(Serial myPort) {
+
+  String data = trim(myPort.readStringUntil('\n'));
+
+  if (data != null) {
+
+    String[] values = split(data, ',');
+
+    if (values.length == 2) {
+
+      value10 = int(values[0]);
+      value8 = int(values[1]);
+    }
+  }
+}

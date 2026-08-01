@@ -1,0 +1,14 @@
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int value10 = analogRead(A0);
+  int value8 = map(value10, 0, 1023, 0, 255);
+
+  Serial.print(value10);
+  Serial.print(",");
+  Serial.println(value8);
+
+  delay(20);
+}
